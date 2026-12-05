@@ -1,353 +1,941 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Мой первый сайт</title>
-<style>
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Segoe UI', system-ui, sans-serif;
-  }
-
-  body {
-    background: #0a0a0f;
-    color: #fff;
-    overflow-x: hidden;
-  }
-
-  /* Анимированный фон */
-  .bg-anim {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(circle at 20% 30%, #6a11cb33 0%, transparent 50%),
-                radial-gradient(circle at 80% 70%, #2575fc33 0%, transparent 50%),
-                #0a0a0f;
-  }
-
-  .blob {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(80px);
-    opacity: 0.6;
-    animation: float 12s infinite ease-in-out;
-  }
-
-  .blob1 {
-    width: 400px; height: 400px;
-    background: #6a11cb;
-    top: -100px; left: -100px;
-  }
-
-  .blob2 {
-    width: 350px; height: 350px;
-    background: #2575fc;
-    bottom: -100px; right: -50px;
-    animation-delay: -4s;
-  }
-
-  .blob3 {
-    width: 300px; height: 300px;
-    background: #ff0050;
-    top: 40%; left: 50%;
-    animation-delay: -8s;
-  }
-
-  @keyframes float {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    33% { transform: translate(50px, -50px) scale(1.1); }
-    66% { transform: translate(-30px, 30px) scale(0.9); }
-  }
-
-  /* Навигация */
-  nav {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 20px 50px;
-    position: fixed;
-    width: 100%;
-    top: 0;
-    z-index: 100;
-    backdrop-filter: blur(20px);
-    background: rgba(10, 10, 15, 0.5);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .logo {
-    font-size: 26px;
-    font-weight: 800;
-    background: linear-gradient(90deg, #6a11cb, #2575fc, #ff0080);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    letter-spacing: -1px;
-  }
-
-  nav ul {
-    display: flex;
-    gap: 35px;
-    list-style: none;
-  }
-
-  nav a {
-    color: #aaa;
-    text-decoration: none;
-    font-weight: 500;
-    transition: color 0.3s;
-    position: relative;
-  }
-
-  nav a:hover { color: #fff; }
-
-  nav a::after {
-    content: '';
-    position: absolute;
-    bottom: -5px; left: 0;
-    width: 0; height: 2px;
-    background: linear-gradient(90deg, #6a11cb, #2575fc);
-    transition: width 0.3s;
-  }
-
-  nav a:hover::after { width: 100%; }
-
-  /* Hero */
-  .hero {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    padding: 0 20px;
-  }
-
-  .hero h1 {
-    font-size: clamp(2.5rem, 8vw, 6rem);
-    font-weight: 900;
-    line-height: 1.1;
-    letter-spacing: -2px;
-    background: linear-gradient(135deg, #fff 0%, #6a11cb 50%, #2575fc 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: fadeUp 1s ease-out;
-  }
-
-  .hero p {
-    font-size: clamp(1rem, 2vw, 1.3rem);
-    color: #999;
-    max-width: 600px;
-    margin: 25px 0 40px;
-    animation: fadeUp 1s ease-out 0.2s backwards;
-  }
-
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(40px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .buttons {
-    display: flex;
-    gap: 20px;
-    animation: fadeUp 1s ease-out 0.4s backwards;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .btn {
-    padding: 16px 40px;
-    border-radius: 50px;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: none;
-    transition: all 0.3s;
-    border: none;
-    display: inline-block;
-  }
-
-  .btn-primary {
-    background: linear-gradient(135deg, #6a11cb, #2575fc);
-    color: #fff;
-    box-shadow: 0 10px 40px #6a11cb66;
-  }
-
-  .btn-primary:hover {
-    transform: translateY(-4px) scale(1.05);
-    box-shadow: 0 15px 50px #6a11cb99;
-  }
-
-  .btn-outline {
-    background: transparent;
-    color: #fff;
-    border: 2px solid #ffffff33;
-  }
-
-  .btn-outline:hover {
-    border-color: #2575fc;
-    background: #2575fc22;
-    transform: translateY(-4px);
-  }
-
-  /* Карточки */
-  .features {
-    padding: 120px 50px;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .features h2 {
-    text-align: center;
-    font-size: clamp(2rem, 4vw, 3rem);
-    font-weight: 800;
-    margin-bottom: 60px;
-    letter-spacing: -1px;
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 25px;
-  }
-
-  .card {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 24px;
-    padding: 40px 30px;
-    transition: all 0.4s;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, #6a11cb22, #2575fc22);
-    opacity: 0;
-    transition: opacity 0.4s;
-  }
-
-  .card:hover {
-    transform: translateY(-10px);
-    border-color: #2575fc88;
-  }
-
-  .card:hover::before { opacity: 1; }
-
-  .card > * { position: relative; z-index: 1; }
-
-  .icon {
-    font-size: 48px;
-    margin-bottom: 20px;
-    display: block;
-  }
-
-  .card h3 {
-    font-size: 22px;
-    margin-bottom: 12px;
-    font-weight: 700;
-  }
-
-  .card p {
-    color: #999;
-    line-height: 1.6;
-  }
-
-  /* Footer */
-  footer {
-    text-align: center;
-    padding: 50px 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-    color: #666;
-  }
-
-  footer span {
-    background: linear-gradient(90deg, #6a11cb, #ff0080);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    font-weight: 700;
-  }
-
-  /* Мобилка */
-  @media (max-width: 768px) {
-    nav { padding: 15px 20px; }
-    nav ul { display: none; }
-    .features { padding: 80px 20px; }
-  }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Космическая Песочница & Неоновый Синтезатор</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #05050a;
+            font-family: 'Inter', sans-serif;
+            color: #f8fafc;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        .glass-panel {
+            background: rgba(15, 20, 35, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.6);
+        }
+        .neon-text {
+            text-shadow: 0 0 12px rgba(56, 189, 248, 0.7), 0 0 24px rgba(168, 85, 247, 0.5);
+        }
+        .btn-tool {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-tool.active {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.3), rgba(168, 85, 247, 0.3));
+            border-color: #38bdf8;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+            transform: translateY(-1px);
+        }
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            box-shadow: 0 0 10px #38bdf8;
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        /* Custom Scrollbar for mobile/small screens */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+    </style>
 </head>
 <body>
 
-<div class="bg-anim">
-  <div class="blob blob1"></div>
-  <div class="blob blob2"></div>
-  <div class="blob blob3"></div>
-</div>
+    <!-- Основной холст для симуляции -->
+    <canvas id="sandboxCanvas"></canvas>
 
-<nav>
-  <div class="logo">Sadom</div>
-  <ul>
-    <li><a href="#home">Главная</a></li>
-    <li><a href="#features">Фишки</a></li>
-    <li><a href="#contact">Контакты</a></li>
-  </ul>
-</nav>
+    <!-- Верхняя панель заголовка и статистики -->
+    <header class="fixed top-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+        <div class="glass-panel px-4 py-2.5 rounded-2xl pointer-events-auto flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-cyan-400 animate-ping"></div>
+            <div>
+                <h1 class="text-sm sm:text-base font-extrabold tracking-wide neon-text bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-indigo-400">
+                    КОСМИЧЕСКАЯ ПЕСОЧНИЦА
+                </h1>
+                <p class="text-[11px] text-slate-400 hidden sm:block">Кликай и тяни, чтобы создавать материю и звук</p>
+            </div>
+        </div>
 
-<section class="hero" id="home">
-  <h1><br>выглядит круто</h1>
-  <p>Современный дизайн, плавные анимации и градиенты, которые взрывают мозг. Всё, что нужно для первого впечатления.</p>
-  <div class="buttons">
-    <a href="#features" class="btn btn-primary">Погнали 🚀</a>
-    <a href="#contact" class="btn btn-outline">Узнать больше</a>
-  </div>
-</section>
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <!-- Счетчик частиц -->
+            <div class="glass-panel px-3 py-2 rounded-xl text-xs font-mono text-cyan-300 flex items-center gap-2">
+                <span>Частиц:</span>
+                <span id="particleCount" class="font-bold text-white">0</span>
+            </div>
 
-<section class="features" id="features">
-  <h2>Что тут крутого ✨</h2>
-  <div class="grid">
-    <div class="card">
-      <span class="icon">⚡</span>
-      <h3>Быстрый</h3>
-      <p>Чистый CSS и HTML без единой библиотеки. Грузится мгновенно и летает.</p>
-    </div>
-    <div class="card">
-      <span class="icon">🎨</span>
-      <h3>Красивый</h3>
-      <p>Градиенты, размытые blob-объекты и неоновые акценты. Смотрится дорого.</p>
-    </div>
-    <div class="card">
-      <span class="icon">📱</span>
-      <h3>Адаптивный</h3>
-      <p>Идеально смотрится и на огромном мониторе, и на маленьком телефоне.</p>
-    </div>
-    <div class="card">
-      <span class="icon">🔥</span>
-      <h3>Анимации</h3>
-      <p>Плавные переходы, парящие элементы и hover-эффекты, которые радуют глаз.</p>
-    </div>
-    <div class="card">
-      <span class="icon">🌙</span>
-      <h3>Тёмная тема</h3>
-      <p>Стильный тёмный фон, от которого не устают глаза. Сейчас в тренде.</p>
-    </div>
-    <div class="card">
-      <span class="icon">💎</span>
-      <h3>Стекло</h3>
-      <p>Эффект glassmorphism в навигации и карточках. Выглядит премиально.</p>
-    </div>
-  </div>
-</section>
+            <!-- Кнопка звука -->
+            <button id="audioToggleBtn" class="glass-panel px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-white/10 transition active:scale-95 text-amber-300 border-amber-400/40">
+                <span id="audioIcon">🔇</span>
+                <span id="audioLabel" class="hidden sm:inline">Звук: ВЫКЛ</span>
+            </button>
 
-<footer id="contact">
-  Сделано с <span>♥</span> для тебя · 2025
-</footer>
+            <!-- Кнопка скрытия/показа панели настроек -->
+            <button id="togglePanelBtn" class="glass-panel p-2 rounded-xl hover:bg-white/10 transition active:scale-95" title="Свернуть/развернуть панель">
+                <svg id="panelChevron" class="w-5 h-5 text-slate-200 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
 
+    <!-- Всплывающее уведомление (Toast) вместо alert() -->
+    <div id="toastMessage" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 glass-panel px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-cyan-200 border-cyan-400/50 opacity-0 pointer-events-none transition-all duration-300 transform -translate-y-2">
+        Режим активирован
+    </div>
+
+    <!-- Главная нижняя/боковая панель управления -->
+    <aside id="controlPanel" class="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:top-20 md:bottom-4 md:w-80 z-10 glass-panel rounded-3xl p-4 flex flex-col gap-4 max-h-[60vh] md:max-h-none overflow-y-auto transition-all duration-300">
+        
+        <!-- Инструменты взаимодействия -->
+        <div>
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Инструмент кисти</span>
+                <span id="activeToolName" class="text-xs text-cyan-400 font-semibold">Неоновый поток</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+                <button data-tool="stream" class="btn-tool active flex flex-col items-center justify-center p-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10">
+                    <span class="text-lg">✨</span>
+                    <span class="text-[10px] mt-1 font-medium">Поток</span>
+                </button>
+                <button data-tool="gravity" class="btn-tool flex flex-col items-center justify-center p-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10">
+                    <span class="text-lg">🌀</span>
+                    <span class="text-[10px] mt-1 font-medium">Гравитация</span>
+                </button>
+                <button data-tool="blackhole" class="btn-tool flex flex-col items-center justify-center p-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10">
+                    <span class="text-lg">⚫</span>
+                    <span class="text-[10px] mt-1 font-medium">Чёрная дыра</span>
+                </button>
+                <button data-tool="firework" class="btn-tool flex flex-col items-center justify-center p-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10">
+                    <span class="text-lg">🎆</span>
+                    <span class="text-[10px] mt-1 font-medium">Салют</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Готовые пресеты -->
+        <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Космические пресеты</span>
+            <div class="grid grid-cols-2 gap-2">
+                <button data-preset="galaxy" class="preset-btn px-3 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-xs font-semibold text-indigo-200 flex items-center gap-2 transition active:scale-95">
+                    <span>🌌</span> Галактика
+                </button>
+                <button data-preset="fireworks" class="preset-btn px-3 py-2 rounded-xl bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/30 text-xs font-semibold text-fuchsia-200 flex items-center gap-2 transition active:scale-95">
+                    <span>🎇</span> Фейерверк
+                </button>
+                <button data-preset="blackhole" class="preset-btn px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-xs font-semibold text-amber-200 flex items-center gap-2 transition active:scale-95">
+                    <span>🕳️</span> Чёрная дыра
+                </button>
+                <button data-preset="matrix" class="preset-btn px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-xs font-semibold text-emerald-200 flex items-center gap-2 transition active:scale-95">
+                    <span>📟</span> Матрица
+                </button>
+            </div>
+        </div>
+
+        <!-- Физика и визуальные настройки -->
+        <div class="space-y-3 bg-black/25 p-3 rounded-2xl border border-white/5">
+            <div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300">Гравитация вниз</span>
+                    <span id="gravityVal" class="font-mono text-cyan-400">0.00</span>
+                </div>
+                <input type="range" id="gravitySlider" min="-0.3" max="0.5" step="0.02" value="0" class="w-full">
+            </div>
+
+            <div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300">Длина шлейфа</span>
+                    <span id="trailVal" class="font-mono text-cyan-400">85%</span>
+                </div>
+                <input type="range" id="trailSlider" min="0.05" max="0.95" step="0.05" value="0.15" class="w-full">
+            </div>
+
+            <div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300">Размер частиц</span>
+                    <span id="sizeVal" class="font-mono text-cyan-400">3.0</span>
+                </div>
+                <input type="range" id="sizeSlider" min="1.5" max="7" step="0.5" value="3" class="w-full">
+            </div>
+        </div>
+
+        <!-- Цветовая палитра и Музыкальный строй -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-3">
+            <div>
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Цветовая гамма</label>
+                <div class="flex gap-2">
+                    <button data-palette="cyber" class="palette-btn flex-1 py-1.5 rounded-lg text-xs font-medium border border-cyan-400 bg-cyan-500/20 text-cyan-200">Киберпанк</button>
+                    <button data-palette="solar" class="palette-btn flex-1 py-1.5 rounded-lg text-xs font-medium border border-white/10 bg-white/5 text-slate-300">Солнце</button>
+                    <button data-palette="matrix" class="palette-btn flex-1 py-1.5 rounded-lg text-xs font-medium border border-white/10 bg-white/5 text-slate-300">Неон-Зелень</button>
+                    <button data-palette="rainbow" class="palette-btn flex-1 py-1.5 rounded-lg text-xs font-medium border border-white/10 bg-white/5 text-slate-300">Спектр</button>
+                </div>
+            </div>
+
+            <div>
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Строй синтезатора</label>
+                <select id="scaleSelect" class="w-full bg-slate-900/90 border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
+                    <option value="pentatonic">Пентатоника (Медитативный)</option>
+                    <option value="synthwave">Синтвейв (Ретро-футуризм)</option>
+                    <option value="cosmic">Космический Лидийский</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Действия очистки -->
+        <div class="flex gap-2 mt-auto pt-1">
+            <button id="clearWellsBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 transition active:scale-95">
+                Убрать воронки
+            </button>
+            <button id="clearAllBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-semibold text-rose-200 transition active:scale-95">
+                Очистить всё
+            </button>
+        </div>
+    </aside>
+
+    <script>
+        /**
+         * КОСМИЧЕСКАЯ ПЕСОЧНИЦА & НЕОНОВЫЙ СИНТЕЗАТОР
+         * Однофайловое интерактивное веб-приложение с физикой частиц и процедурным звуком.
+         */
+
+        // ==========================================
+        // 1. ПРОЦЕДУРНЫЙ WEB AUDIO API СИНТЕЗАТОР
+        // ==========================================
+        class NeonSynth {
+            constructor() {
+                this.ctx = null;
+                this.enabled = false;
+                this.masterGain = null;
+                this.delayNode = null;
+                this.lastNoteTime = 0;
+                this.scale = 'pentatonic';
+
+                // Частоты нот (в Гц) для разных музыкальных строев
+                this.scales = {
+                    pentatonic: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00], // C Major Pentatonic
+                    synthwave:  [130.81, 155.56, 174.61, 196.00, 233.08, 261.63, 311.13, 349.23, 392.00, 466.16], // C Minor
+                    cosmic:     [261.63, 293.66, 329.63, 369.99, 392.00, 440.00, 493.88, 523.25, 587.33, 659.25]  // C Lydian
+                };
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.value = 0.25;
+
+                    // Космическое эхо (Delay + Feedback)
+                    this.delayNode = this.ctx.createDelay();
+                    this.delayNode.delayTime.value = 0.28;
+
+                    const feedback = this.ctx.createGain();
+                    feedback.gain.value = 0.35;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 2200;
+
+                    this.delayNode.connect(feedback);
+                    feedback.connect(filter);
+                    filter.connect(this.delayNode);
+
+                    this.masterGain.connect(this.ctx.destination);
+                    this.masterGain.connect(this.delayNode);
+                    this.delayNode.connect(this.ctx.destination);
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                if (!this.enabled) {
+                    this.init();
+                    this.enabled = true;
+                    this.playNote(0.5, 'triangle', 0.3);
+                } else {
+                    this.enabled = false;
+                }
+                return this.enabled;
+            }
+
+            // Воспроизведение ноты на основе координаты Y (от 0 до 1)
+            playNote(normalizedY = 0.5, waveType = 'sine', duration = 0.35, volume = 0.3) {
+                if (!this.enabled || !this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                // Ограничиваем частоту срабатывания, чтобы избежать перегрузки звука
+                if (now - this.lastNoteTime < 0.045) return;
+                this.lastNoteTime = now;
+
+                const currentScale = this.scales[this.scale] || this.scales.pentatonic;
+                // Инвертируем Y: выше на экране = выше нота
+                const index = Math.floor((1 - Math.max(0, Math.min(0.99, normalizedY))) * currentScale.length);
+                const freq = currentScale[index];
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = this.scale === 'synthwave' ? 'sawtooth' : waveType;
+                osc.frequency.setValueAtTime(freq, now);
+
+                // Плавная огибающая ADSR
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start(now);
+                osc.stop(now + duration + 0.05);
+            }
+
+            // Звук взрыва фейерверка или поглощения чёрной дырой
+            playBurst(isLow = false) {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = isLow ? 'sawtooth' : 'triangle';
+                osc.frequency.setValueAtTime(isLow ? 140 : 520, now);
+                osc.frequency.exponentialRampToValueAtTime(isLow ? 35 : 110, now + 0.45);
+
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start(now);
+                osc.stop(now + 0.5);
+            }
+        }
+
+        // ==========================================
+        // 2. ДВИЖОК ЧАСТИЦ И ФИЗИКИ
+        // ==========================================
+        const canvas = document.getElementById('sandboxCanvas');
+        const ctx = canvas.getContext('2d');
+        const synth = new NeonSynth();
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Состояние симуляции
+        const state = {
+            particles: [],
+            wells: [], // Гравитационные воронки и чёрные дыры
+            tool: 'stream', // stream, gravity, blackhole, firework
+            palette: 'cyber', // cyber, solar, matrix, rainbow
+            gravityY: 0,
+            trailAlpha: 0.15, // Чем меньше, тем длиннее шлейф
+            particleSize: 3,
+            isPointerDown: false,
+            pointerX: width / 2,
+            pointerY: height / 2,
+            prevPointerX: width / 2,
+            prevPointerY: height / 2,
+            hueOffset: 0,
+            matrixMode: false,
+            fireworkAutoTimer: null
+        };
+
+        const MAX_PARTICLES = 1100;
+
+        // Цветовые палитры
+        function getParticleColor(index = 0) {
+            state.hueOffset = (state.hueOffset + 0.4) % 360;
+            switch (state.palette) {
+                case 'cyber':
+                    return Math.random() > 0.5 ? `hsl(${185 + Math.random() * 25}, 100%, 60%)` : `hsl(${280 + Math.random() * 40}, 100%, 65%)`;
+                case 'solar':
+                    return `hsl(${15 + Math.random() * 45}, 100%, ${55 + Math.random() * 20}%)`;
+                case 'matrix':
+                    return `hsl(${125 + Math.random() * 25}, 100%, ${45 + Math.random() * 25}%)`;
+                case 'rainbow':
+                    return `hsl(${(state.hueOffset + index * 2) % 360}, 95%, 60%)`;
+                default:
+                    return '#38bdf8';
+            }
+        }
+
+        class Particle {
+            constructor(x, y, vx, vy, color, size, life = Infinity, isMatrix = false) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.color = color;
+                this.size = size;
+                this.life = life;
+                this.maxLife = life;
+                this.isMatrix = isMatrix;
+                this.char = isMatrix ? String.fromCharCode(0x30A0 + Math.random() * 96) : null;
+            }
+
+            update() {
+                // Взаимодействие с гравитационными воронками и чёрными дырами
+                for (let i = 0; i < state.wells.length; i++) {
+                    const well = state.wells[i];
+                    const dx = well.x - this.x;
+                    const dy = well.y - this.y;
+                    const distSq = dx * dx + dy * dy;
+                    const dist = Math.sqrt(distSq);
+
+                    if (well.type === 'blackhole' && dist < well.radius) {
+                        // Поглощение чёрной дырой
+                        this.life = 0;
+                        well.absorbed++;
+                        if (well.absorbed % 15 === 0) {
+                            synth.playNote(this.y / height, 'sine', 0.2, 0.15);
+                        }
+                        return;
+                    }
+
+                    if (dist > 8) {
+                        const force = well.strength / Math.max(distSq, 400);
+                        this.vx += (dx / dist) * force;
+                        this.vy += (dy / dist) * force;
+                    }
+                }
+
+                // Глобальная гравитация
+                this.vy += state.gravityY;
+
+                // Небольшое сопротивление среды для плавности
+                if (!this.isMatrix) {
+                    this.vx *= 0.994;
+                    this.vy *= 0.994;
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Отскок от границ экрана (если не режим Матрицы)
+                if (this.isMatrix) {
+                    if (this.y > height) {
+                        this.y = 0;
+                        this.x = Math.random() * width;
+                    }
+                } else {
+                    if (this.x < 0) {
+                        this.x = 0;
+                        this.vx *= -0.82;
+                        synth.playNote(this.y / height, 'sine', 0.15, 0.08);
+                    } else if (this.x > width) {
+                        this.x = width;
+                        this.vx *= -0.82;
+                        synth.playNote(this.y / height, 'sine', 0.15, 0.08);
+                    }
+
+                    if (this.y < 0) {
+                        this.y = 0;
+                        this.vy *= -0.82;
+                    } else if (this.y > height) {
+                        this.y = height;
+                        this.vy *= -0.82;
+                        if (Math.abs(this.vy) > 2) {
+                            synth.playNote(this.x / width, 'triangle', 0.15, 0.08);
+                        }
+                    }
+                }
+
+                if (this.life !== Infinity) {
+                    this.life--;
+                }
+            }
+
+            draw() {
+                const alpha = this.life === Infinity ? 1 : Math.max(0, this.life / this.maxLife);
+                ctx.globalAlpha = alpha;
+
+                if (this.isMatrix) {
+                    ctx.fillStyle = this.color;
+                    ctx.font = '14px "JetBrains Mono", monospace';
+                    ctx.fillText(this.char, this.x, this.y);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        class GravityWell {
+            constructor(x, y, type = 'gravity') {
+                this.x = x;
+                this.y = y;
+                this.type = type; // 'gravity' | 'blackhole'
+                this.radius = type === 'blackhole' ? 22 : 16;
+                this.strength = type === 'blackhole' ? 950 : 480;
+                this.pulse = 0;
+                this.absorbed = 0;
+            }
+
+            draw() {
+                this.pulse += 0.06;
+                const r = this.radius + Math.sin(this.pulse) * 3;
+
+                ctx.save();
+                if (this.type === 'blackhole') {
+                    // Аккреционный диск чёрной дыры
+                    const grad = ctx.createRadialGradient(this.x, this.y, r * 0.4, this.x, this.y, r * 2.4);
+                    grad.addColorStop(0, '#000000');
+                    grad.addColorStop(0.45, '#f97316');
+                    grad.addColorStop(0.75, 'rgba(168, 85, 247, 0.4)');
+                    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, r * 2.4, 0, Math.PI * 2);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    // Горизонт событий
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, r * 0.85, 0, Math.PI * 2);
+                    ctx.fillStyle = '#020205';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#fb923c';
+                    ctx.stroke();
+                } else {
+                    // Гравитационный аттрактор
+                    const grad = ctx.createRadialGradient(this.x, this.y, 2, this.x, this.y, r * 2);
+                    grad.addColorStop(0, '#38bdf8');
+                    grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.3)');
+                    grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, r * 2, 0, Math.PI * 2);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 6, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        // Спавн частиц
+        function spawnParticles(x, y, count = 6, vxBase = 0, vyBase = 0, spread = 3, life = Infinity) {
+            for (let i = 0; i < count; i++) {
+                if (state.particles.length >= MAX_PARTICLES) {
+                    state.particles.shift();
+                }
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * spread;
+                const vx = vxBase + Math.cos(angle) * speed;
+                const vy = vyBase + Math.sin(angle) * speed;
+                const size = state.particleSize * (0.6 + Math.random() * 0.8);
+                state.particles.push(new Particle(x, y, vx, vy, getParticleColor(i), size, life));
+            }
+        }
+
+        // Взрыв фейерверка
+        function createFirework(x, y) {
+            const count = 65;
+            const baseHue = Math.random() * 360;
+            for (let i = 0; i < count; i++) {
+                if (state.particles.length >= MAX_PARTICLES) state.particles.shift();
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.1;
+                const speed = 2 + Math.random() * 6.5;
+                const color = state.palette === 'rainbow'
+                    ? `hsl(${(baseHue + i * 3) % 360}, 100%, 60%)`
+                    : getParticleColor(i);
+                state.particles.push(
+                    new Particle(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, color, state.particleSize * 1.1, 70 + Math.random() * 40)
+                );
+            }
+            synth.playBurst(false);
+        }
+
+        // ==========================================
+        // 3. ПРЕСЕТЫ (СЦЕНЫ)
+        // ==========================================
+        function clearAll(stopTimers = true) {
+            state.particles = [];
+            state.wells = [];
+            state.matrixMode = false;
+            if (stopTimers && state.fireworkAutoTimer) {
+                clearInterval(state.fireworkAutoTimer);
+                state.fireworkAutoTimer = null;
+            }
+            ctx.fillStyle = '#05050a';
+            ctx.fillRect(0, 0, width, height);
+        }
+
+        function applyPreset(name) {
+            clearAll(true);
+            const cx = width / 2;
+            const cy = height / 2;
+
+            if (name === 'galaxy') {
+                setPalette('cyber');
+                setGravity(0);
+                setTrail(0.12);
+                state.wells.push(new GravityWell(cx, cy, 'gravity'));
+
+                // Создаем вращающийся спиральный диск
+                const count = 420;
+                for (let i = 0; i < count; i++) {
+                    const radius = 40 + Math.random() * (Math.min(width, height) * 0.38);
+                    const angle = Math.random() * Math.PI * 2;
+                    const x = cx + Math.cos(angle) * radius;
+                    const y = cy + Math.sin(angle) * radius;
+                    // Орбитальная скорость v = sqrt(GM / r)
+                    const orbitalSpeed = Math.sqrt(480 / radius) * 0.95;
+                    const vx = -Math.sin(angle) * orbitalSpeed;
+                    const vy = Math.cos(angle) * orbitalSpeed;
+                    state.particles.push(new Particle(x, y, vx, vy, getParticleColor(i), 2.5));
+                }
+                showToast('Пресет: Спиральная Галактика');
+                synth.playNote(0.7, 'sine', 0.6);
+
+            } else if (name === 'fireworks') {
+                setPalette('rainbow');
+                setGravity(0.12);
+                setTrail(0.18);
+                createFirework(cx, cy * 0.8);
+                state.fireworkAutoTimer = setInterval(() => {
+                    const rx = width * (0.2 + Math.random() * 0.6);
+                    const ry = height * (0.2 + Math.random() * 0.45);
+                    createFirework(rx, ry);
+                }, 1100);
+                showToast('Пресет: Неоновый Фейерверк');
+
+            } else if (name === 'blackhole') {
+                setPalette('solar');
+                setGravity(0);
+                setTrail(0.1);
+                state.wells.push(new GravityWell(cx, cy, 'blackhole'));
+
+                for (let i = 0; i < 380; i++) {
+                    const radius = 80 + Math.random() * (Math.min(width, height) * 0.42);
+                    const angle = Math.random() * Math.PI * 2;
+                    const x = cx + Math.cos(angle) * radius;
+                    const y = cy + Math.sin(angle) * radius;
+                    const orbitalSpeed = Math.sqrt(950 / radius) * 0.82;
+                    const vx = -Math.sin(angle) * orbitalSpeed;
+                    const vy = Math.cos(angle) * orbitalSpeed;
+                    state.particles.push(new Particle(x, y, vx, vy, getParticleColor(i), 2.8));
+                }
+                showToast('Пресет: Горизонт Событий');
+                synth.playBurst(true);
+
+            } else if (name === 'matrix') {
+                setPalette('matrix');
+                setGravity(0);
+                setTrail(0.22);
+                state.matrixMode = true;
+                for (let i = 0; i < 260; i++) {
+                    const x = Math.random() * width;
+                    const y = Math.random() * height;
+                    const vy = 2 + Math.random() * 5;
+                    state.particles.push(new Particle(x, y, 0, vy, '#10b981', 3, Infinity, true));
+                }
+                showToast('Пресет: Цифровой Поток Матрицы');
+                synth.playNote(0.3, 'sawtooth', 0.5);
+            }
+        }
+
+        // ==========================================
+        // 4. УПРАВЛЕНИЕ ВВОДОМ (МЫШЬ И СЕНСОР)
+        // ==========================================
+        function handlePointerStart(x, y) {
+            state.isPointerDown = true;
+            state.pointerX = x;
+            state.pointerY = y;
+            state.prevPointerX = x;
+            state.prevPointerY = y;
+
+            if (state.tool === 'gravity') {
+                state.wells.push(new GravityWell(x, y, 'gravity'));
+                synth.playNote(y / height, 'triangle', 0.4);
+                showToast('Создана гравитационная воронка');
+            } else if (state.tool === 'blackhole') {
+                state.wells.push(new GravityWell(x, y, 'blackhole'));
+                synth.playBurst(true);
+                showToast('Создана чёрная дыра');
+            } else if (state.tool === 'firework') {
+                createFirework(x, y);
+            } else if (state.tool === 'stream') {
+                spawnParticles(x, y, 12, 0, 0, 3.5);
+                synth.playNote(y / height, 'sine', 0.25);
+            }
+        }
+
+        function handlePointerMove(x, y) {
+            state.prevPointerX = state.pointerX;
+            state.prevPointerY = state.pointerY;
+            state.pointerX = x;
+            state.pointerY = y;
+
+            if (!state.isPointerDown) return;
+
+            if (state.tool === 'stream') {
+                const vx = (x - state.prevPointerX) * 0.25;
+                const vy = (y - state.prevPointerY) * 0.25;
+                spawnParticles(x, y, 7, vx, vy, 2.2);
+                synth.playNote(y / height, 'sine', 0.2, 0.2);
+            }
+        }
+
+        function handlePointerEnd() {
+            state.isPointerDown = false;
+        }
+
+        canvas.addEventListener('mousedown', (e) => handlePointerStart(e.clientX, e.clientY));
+        window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', handlePointerEnd);
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                handlePointerStart(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchend', handlePointerEnd);
+
+        // ==========================================
+        // 5. UI И ОБРАБОТЧИКИ СОБЫТИЙ ПАНЕЛИ
+        // ==========================================
+        const toastEl = document.getElementById('toastMessage');
+        let toastTimeout = null;
+        function showToast(text) {
+            toastEl.textContent = text;
+            toastEl.classList.remove('opacity-0', '-translate-y-2');
+            toastEl.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.remove('opacity-100', 'translate-y-0');
+                toastEl.classList.add('opacity-0', '-translate-y-2');
+            }, 2000);
+        }
+
+        // Переключение звука
+        const audioToggleBtn = document.getElementById('audioToggleBtn');
+        const audioIcon = document.getElementById('audioIcon');
+        const audioLabel = document.getElementById('audioLabel');
+
+        audioToggleBtn.addEventListener('click', () => {
+            const isOn = synth.toggle();
+            audioIcon.textContent = isOn ? '🔊' : '🔇';
+            audioLabel.textContent = isOn ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
+            audioToggleBtn.classList.toggle('text-emerald-300', isOn);
+            audioToggleBtn.classList.toggle('border-emerald-400/50', isOn);
+            audioToggleBtn.classList.toggle('text-amber-300', !isOn);
+            showToast(isOn ? 'Неоновый синтезатор включён' : 'Звук выключен');
+        });
+
+        // Сворачивание панели управления
+        const togglePanelBtn = document.getElementById('togglePanelBtn');
+        const controlPanel = document.getElementById('controlPanel');
+        const panelChevron = document.getElementById('panelChevron');
+        let isPanelOpen = true;
+
+        togglePanelBtn.addEventListener('click', () => {
+            isPanelOpen = !isPanelOpen;
+            if (isPanelOpen) {
+                controlPanel.classList.remove('translate-y-[120%]', 'md:translate-y-0', 'md:translate-x-[120%]', 'opacity-0', 'pointer-events-none');
+                panelChevron.style.transform = 'rotate(0deg)';
+            } else {
+                controlPanel.classList.add('translate-y-[120%]', 'md:translate-y-0', 'md:translate-x-[120%]', 'opacity-0', 'pointer-events-none');
+                panelChevron.style.transform = 'rotate(180deg)';
+            }
+        });
+
+        // Выбор инструмента
+        const toolNames = {
+            stream: 'Неоновый поток',
+            gravity: 'Гравитационная воронка',
+            blackhole: 'Чёрная дыра',
+            firework: 'Неоновый салют'
+        };
+        document.querySelectorAll('.btn-tool').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.btn-tool').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.tool = btn.dataset.tool;
+                document.getElementById('activeToolName').textContent = toolNames[state.tool];
+            });
+        });
+
+        // Выбор пресетов
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+        });
+
+        // Слайдеры физики
+        const gravitySlider = document.getElementById('gravitySlider');
+        const gravityVal = document.getElementById('gravityVal');
+        function setGravity(val) {
+            state.gravityY = parseFloat(val);
+            gravitySlider.value = val;
+            gravityVal.textContent = state.gravityY.toFixed(2);
+        }
+        gravitySlider.addEventListener('input', (e) => setGravity(e.target.value));
+
+        const trailSlider = document.getElementById('trailSlider');
+        const trailVal = document.getElementById('trailVal');
+        function setTrail(alpha) {
+            state.trailAlpha = parseFloat(alpha);
+            trailSlider.value = alpha;
+            const percent = Math.round((1 - state.trailAlpha) * 100);
+            trailVal.textContent = `${percent}%`;
+        }
+        trailSlider.addEventListener('input', (e) => setTrail(e.target.value));
+
+        const sizeSlider = document.getElementById('sizeSlider');
+        const sizeVal = document.getElementById('sizeVal');
+        sizeSlider.addEventListener('input', (e) => {
+            state.particleSize = parseFloat(e.target.value);
+            sizeVal.textContent = state.particleSize.toFixed(1);
+        });
+
+        // Выбор палитры
+        function setPalette(paletteName) {
+            state.palette = paletteName;
+            document.querySelectorAll('.palette-btn').forEach(btn => {
+                const active = btn.dataset.palette === paletteName;
+                btn.classList.toggle('border-cyan-400', active);
+                btn.classList.toggle('bg-cyan-500/20', active);
+                btn.classList.toggle('text-cyan-200', active);
+                btn.classList.toggle('border-white/10', !active);
+                btn.classList.toggle('bg-white/5', !active);
+                btn.classList.toggle('text-slate-300', !active);
+            });
+        }
+        document.querySelectorAll('.palette-btn').forEach(btn => {
+            btn.addEventListener('click', () => setPalette(btn.dataset.palette));
+        });
+
+        // Выбор музыкального строя
+        document.getElementById('scaleSelect').addEventListener('change', (e) => {
+            synth.scale = e.target.value;
+            synth.playNote(0.6, 'triangle', 0.35);
+        });
+
+        // Кнопки очистки
+        document.getElementById('clearWellsBtn').addEventListener('click', () => {
+            state.wells = [];
+            showToast('Гравитационные воронки удалены');
+        });
+
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            clearAll(true);
+            showToast('Пространство очищено');
+        });
+
+        // ==========================================
+        // 6. ГЛАВНЫЙ ЦИКЛ АНИМАЦИИ (60 FPS)
+        // ==========================================
+        const particleCountEl = document.getElementById('particleCount');
+
+        function animate() {
+            // Полупрозрачный фон для создания эффекта неонового шлейфа
+            ctx.fillStyle = `rgba(5, 5, 10, ${state.trailAlpha})`;
+            ctx.fillRect(0, 0, width, height);
+
+            // Режим аддитивного свечения для частиц
+            ctx.globalCompositeOperation = 'lighter';
+
+            // Обновление и отрисовка частиц
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.update();
+                if (p.life <= 0) {
+                    state.particles.splice(i, 1);
+                } else {
+                    p.draw();
+                }
+            }
+
+            ctx.globalCompositeOperation = 'source-over';
+
+            // Отрисовка гравитационных объектов
+            for (let i = 0; i < state.wells.length; i++) {
+                state.wells[i].draw();
+            }
+
+            // Непрерывный поток при удержании курсора/пальца на одном месте
+            if (state.isPointerDown && state.tool === 'stream') {
+                spawnParticles(state.pointerX, state.pointerY, 3, 0, 0, 2.5);
+            }
+
+            particleCountEl.textContent = state.particles.length;
+            requestAnimationFrame(animate);
+        }
+
+        // Запуск при загрузке окна с красивым стартовым пресетом
+        window.onload = function () {
+            applyPreset('galaxy');
+            animate();
+        };
+    </script>
 </body>
 </html>
