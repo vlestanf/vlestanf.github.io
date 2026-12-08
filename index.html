@@ -1,1 +1,912 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AETHERIA — Интерактивная световая среда</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифта Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        darkbg: '#06060c',
+                    }
+                }
+            }
+        }
+    </script>
 
+    <style>
+        /* Базовые стили и кастомизация скроллбара */
+        body {
+            background-color: #06060c;
+            color: #ffffff;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Тонкая шумовая текстура поверх всего экрана для кинематографичной глубины */
+        .noise-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Стеклянный эффект (Glassmorphism) */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.035);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.36);
+        }
+
+        .glass-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 100%);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, background 0.35s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(255, 255, 255, 0.25);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%);
+        }
+
+        /* Кастомные ползунки (Range sliders) */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.12);
+            height: 5px;
+            border-radius: 999px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Плавная анимация появления панели управления */
+        .control-drawer {
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+        }
+
+        .control-drawer.collapsed {
+            transform: translateY(calc(100% + 24px));
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Градиентный текст */
+        .text-gradient {
+            background: linear-gradient(135deg, #ffffff 20%, rgba(255, 255, 255, 0.55) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Скрытие стандартного курсора на устройствах с мышью */
+        @media (pointer: fine) {
+            body, a, button, input, [role="button"] {
+                cursor: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen relative selection:bg-white/20 selection:text-white">
+
+    <!-- Холст для генеративной анимации светящихся окружностей -->
+    <canvas id="orbsCanvas" class="fixed inset-0 w-full h-full z-0 pointer-events-none"></canvas>
+    
+    <!-- Текстура зернистости для придания глубины -->
+    <div class="noise-overlay"></div>
+
+    <!-- Верхний прозрачный холст для кастомного курсора с орбитальными серыми кружками -->
+    <canvas id="cursorCanvas" class="fixed inset-0 w-full h-full z-50 pointer-events-none"></canvas>
+
+    <!-- Всплывающее уведомление (Toast) -->
+    <div id="toastNotification" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-2 transition-all duration-300">
+        <div class="glass-panel px-4 py-2 rounded-full text-xs font-medium text-white flex items-center gap-2 shadow-lg">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toastMessage">Уведомление</span>
+        </div>
+    </div>
+
+    <!-- Основной контейнер интерфейса -->
+    <div class="relative z-10 min-h-screen flex flex-col justify-between">
+        <!-- Верхняя навигация -->
+        <header class="w-full px-4 sm:px-8 pt-6">
+            <nav class="max-w-6xl mx-auto glass-panel rounded-2xl px-5 py-3.5 flex items-center justify-between">
+                <!-- Логотип -->
+                <a href="#" class="flex items-center gap-3 group">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 p-[1px] shadow-lg group-hover:scale-105 transition-transform">
+                        <div class="w-full h-full bg-[#090912]/80 backdrop-blur-md rounded-[11px] flex items-center justify-center">
+                            <div class="w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_12px_#fff]"></div>
+                        </div>
+                    </div>
+                    <span class="font-bold tracking-wider text-base sm:text-lg text-white">AETHERIA</span>
+                </a>
+
+                <!-- Навигационные ссылки -->
+                <div class="hidden md:flex items-center gap-8 text-sm font-medium text-white/70">
+                    <a href="#features" class="hover:text-white transition-colors">Архитектура</a>
+                    <a href="#features" class="hover:text-white transition-colors">Динамика</a>
+                    <a href="#features" class="hover:text-white transition-colors">Интерактив</a>
+                </div>
+
+                <!-- Кнопка вызова студии настроек -->
+                <div class="flex items-center gap-3">
+                    <button id="shuffleQuickBtn" title="Перемешать траектории" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-white/80 hover:text-white transition-all active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                    <button id="toggleStudioBtn" class="px-4 py-2 rounded-xl bg-white text-black font-semibold text-xs sm:text-sm hover:bg-white/90 transition-all shadow-[0_0_20px_rgba(255,255,255,0.25)] active:scale-95 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                        </svg>
+                        <span>Студия света</span>
+                    </button>
+                </div>
+            </nav>
+        </header>
+
+        <!-- Главный экран (Hero Section) -->
+        <main class="max-w-6xl mx-auto px-4 sm:px-8 pt-14 pb-24">
+            <div class="text-center max-w-4xl mx-auto mb-20">
+                <!-- Бейдж -->
+                <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full glass-panel text-xs font-medium text-white/80 mb-8">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-purple-400"></span>
+                    </span>
+                    Генеративная графика • Режим 60 FPS
+                </div>
+
+                <!-- Крупный заголовок -->
+                <h1 class="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight leading-[1.08] mb-6 text-gradient">
+                    Живая геометрия света и глубины
+                </h1>
+
+                <!-- Подзаголовок -->
+                <p class="text-base sm:text-lg md:text-xl text-white/65 max-w-2xl mx-auto leading-relaxed mb-10 font-normal">
+                    Исследуйте пространство, где органичные потоки размытых сфер плавно перетекают друг в друга, реагируя на каждое движение и клик вашего курсора.
+                </p>
+
+                <!-- Две кнопки действия -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <button id="heroExploreBtn" class="w-full sm:w-auto px-8 py-4 rounded-2xl font-semibold text-sm sm:text-base text-white bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-95 transition-all shadow-[0_0_35px_rgba(168,85,247,0.45)] hover:shadow-[0_0_45px_rgba(168,85,247,0.65)] active:scale-95 flex items-center justify-center gap-2">
+                        <span>Запустить импульс</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </button>
+
+                    <button id="heroCustomizeBtn" class="w-full sm:w-auto px-8 py-4 rounded-2xl font-semibold text-sm sm:text-base text-white glass-panel hover:bg-white/10 transition-all active:scale-95 flex items-center justify-center gap-2">
+                        <span>Настроить палитру</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Сетка стеклянных карточек -->
+            <section id="features" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Карточка 1 -->
+                <div class="glass-card rounded-3xl p-7 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-6 text-purple-300">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5" />
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-3">Хаотичная гармония</h3>
+                        <p class="text-sm text-white/60 leading-relaxed">
+                            Траектории каждой сферы вычисляются с помощью многослойных гармонических колебаний, исключая резкие углы и создавая эффект невесомости.
+                        </p>
+                    </div>
+                    <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-white/50">
+                        <span>Алгоритм блуждания</span>
+                        <span class="text-white/80 font-mono">Sin/Cos Field</span>
+                    </div>
+                </div>
+
+                <!-- Карточка 2 -->
+                <div class="glass-card rounded-3xl p-7 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-6 text-cyan-300">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-3">Гравитация курсора</h3>
+                        <p class="text-sm text-white/60 leading-relaxed">
+                            Вокруг указателя мыши вращаются орбитальные частицы, которые мгновенно стягиваются в ядро при нажатии кнопки мыши.
+                        </p>
+                    </div>
+                    <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-white/50">
+                        <span>Отклик среды</span>
+                        <span class="text-white/80 font-mono">Orbital Cursor</span>
+                    </div>
+                </div>
+
+                <!-- Карточка 3 -->
+                <div class="glass-card rounded-3xl p-7 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-6 text-pink-300">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-3">Оптическое смешение</h3>
+                        <p class="text-sm text-white/60 leading-relaxed">
+                            Аддитивное наложение цветов и глубокое гауссово размытие создают бесконечное количество оттенков при пересечении сфер в пространстве.
+                        </p>
+                    </div>
+                    <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-white/50">
+                        <span>Режим наложения</span>
+                        <span class="text-white/80 font-mono">Screen / Lighter</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Минималистичный футер -->
+        <footer class="w-full px-4 sm:px-8 pb-6 text-center text-xs text-white/40">
+            <p>Зажмите кнопку мыши, чтобы сжать орбитальные кружки курсора в центр • Нажмите «Студия света» для настройки фона</p>
+        </footer>
+    </div>
+
+    <!-- Плавающая панель управления в правом нижнем углу -->
+    <aside id="controlPanel" class="control-drawer fixed bottom-5 right-5 left-5 sm:left-auto sm:w-80 z-40 glass-panel rounded-3xl p-5 shadow-2xl border border-white/15">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-indigo-400 to-pink-400"></span>
+                <h2 class="text-sm font-bold tracking-wide text-white">Студия света</h2>
+            </div>
+            <button id="closePanelBtn" class="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors" title="Свернуть панель">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Выбор цветовой палитры -->
+        <div class="mb-4">
+            <label class="block text-xs font-medium text-white/60 mb-2">Цветовая палитра</label>
+            <div class="grid grid-cols-2 gap-2" id="paletteButtons">
+                <button data-palette="cyberpunk" class="palette-btn active px-3 py-2 rounded-xl text-xs font-medium text-left border border-white/30 bg-white/15 text-white flex items-center gap-2 transition-all">
+                    <span class="w-3 h-3 rounded-full bg-gradient-to-tr from-fuchsia-500 to-cyan-400 shrink-0"></span>
+                    <span>Киберпанк</span>
+                </button>
+                <button data-palette="aurora" class="palette-btn px-3 py-2 rounded-xl text-xs font-medium text-left border border-white/10 bg-white/5 text-white/70 hover:bg-white/10 flex items-center gap-2 transition-all">
+                    <span class="w-3 h-3 rounded-full bg-gradient-to-tr from-emerald-400 to-indigo-500 shrink-0"></span>
+                    <span>Сияние</span>
+                </button>
+                <button data-palette="sunset" class="palette-btn px-3 py-2 rounded-xl text-xs font-medium text-left border border-white/10 bg-white/5 text-white/70 hover:bg-white/10 flex items-center gap-2 transition-all">
+                    <span class="w-3 h-3 rounded-full bg-gradient-to-tr from-amber-500 to-rose-600 shrink-0"></span>
+                    <span>Закат</span>
+                </button>
+                <button data-palette="ocean" class="palette-btn px-3 py-2 rounded-xl text-xs font-medium text-left border border-white/10 bg-white/5 text-white/70 hover:bg-white/10 flex items-center gap-2 transition-all">
+                    <span class="w-3 h-3 rounded-full bg-gradient-to-tr from-blue-600 to-teal-300 shrink-0"></span>
+                    <span>Океан</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Регулятор скорости -->
+        <div class="mb-3.5">
+            <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-white/60">Скорость движения</span>
+                <span id="speedVal" class="text-white font-mono">1.0x</span>
+            </div>
+            <input type="range" id="speedSlider" min="0.1" max="3.5" step="0.1" value="1.0" class="w-full">
+        </div>
+
+        <!-- Регулятор размытия -->
+        <div class="mb-3.5">
+            <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-white/60">Интенсивность размытия</span>
+                <span id="blurVal" class="text-white font-mono">70px</span>
+            </div>
+            <input type="range" id="blurSlider" min="15" max="130" step="5" value="70" class="w-full">
+        </div>
+
+        <!-- Регулятор количества сфер -->
+        <div class="mb-4">
+            <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-white/60">Количество сфер</span>
+                <span id="countVal" class="text-white font-mono">8</span>
+            </div>
+            <input type="range" id="countSlider" min="3" max="16" step="1" value="8" class="w-full">
+        </div>
+
+        <!-- Режим реакции на курсор и кнопка перемешивания -->
+        <div class="flex items-center gap-2 pt-1">
+            <button id="interactionModeBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-medium text-white transition-all">
+                Курсор: Притяжение
+            </button>
+            <button id="shuffleBtn" class="py-2.5 px-4 rounded-xl bg-white text-black hover:bg-white/90 text-xs font-semibold transition-all active:scale-95">
+                Перемешать
+            </button>
+        </div>
+    </aside>
+
+    <!-- Логика генеративной анимации, интерактивного управления и кастомного курсора -->
+    <script>
+        (function() {
+            const canvas = document.getElementById('orbsCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // Холст и контекст для кастомного курсора
+            const cursorCanvas = document.getElementById('cursorCanvas');
+            const cursorCtx = cursorCanvas.getContext('2d');
+            const isFinePointer = window.matchMedia('(pointer: fine)').matches;
+
+            // Цветовые палитры
+            const PALETTES = {
+                cyberpunk: {
+                    name: 'Киберпанк',
+                    bg: '#06060c',
+                    colors: ['#ec4899', '#8b5cf6', '#06b6d4', '#3b82f6', '#d946ef']
+                },
+                aurora: {
+                    name: 'Сияние',
+                    bg: '#04090c',
+                    colors: ['#10b981', '#06b6d4', '#6366f1', '#34d399', '#818cf8']
+                },
+                sunset: {
+                    name: 'Закат',
+                    bg: '#0d0507',
+                    colors: ['#f59e0b', '#ef4444', '#ec4899', '#f97316', '#be185d']
+                },
+                ocean: {
+                    name: 'Океан',
+                    bg: '#030811',
+                    colors: ['#0284c7', '#2dd4bf', '#1d4ed8', '#38bdf8', '#0f766e']
+                }
+            };
+
+            // Состояние приложения
+            const state = {
+                width: window.innerWidth,
+                height: window.innerHeight,
+                palette: 'cyberpunk',
+                speed: 1.0,
+                blur: 70,
+                count: 8,
+                repelMode: false
+            };
+
+            // Координаты курсора с плавной интерполяцией
+            const pointer = {
+                x: window.innerWidth / 2,
+                y: window.innerHeight / 2,
+                targetX: window.innerWidth / 2,
+                targetY: window.innerHeight / 2,
+                active: false,
+                pressed: false
+            };
+
+            // Система частиц кастомного курсора (серые кружки вокруг окружности)
+            const cursorSystem = {
+                ringRadius: 20,
+                currentRingRadius: 20,
+                particles: []
+            };
+
+            // Инициализация 12 хаотично движущихся серых кружков вокруг курсора
+            function initCursorParticles() {
+                cursorSystem.particles = [];
+                const particleCount = 12;
+                const greyShades = [
+                    'rgba(156, 163, 175, 0.78)', // gray-400
+                    'rgba(209, 213, 219, 0.85)', // gray-300
+                    'rgba(107, 114, 128, 0.72)', // gray-500
+                    'rgba(229, 231, 235, 0.68)'  // gray-200
+                ];
+
+                for (let i = 0; i < particleCount; i++) {
+                    const baseAngle = (Math.PI * 2 / particleCount) * i;
+                    cursorSystem.particles.push({
+                        angle: baseAngle,
+                        angularSpeed: (Math.random() * 0.03 + 0.012) * (Math.random() > 0.5 ? 1 : -1),
+                        baseOrbit: 22 + Math.random() * 16,
+                        chaosPhaseX: Math.random() * Math.PI * 2,
+                        chaosPhaseY: Math.random() * Math.PI * 2,
+                        chaosFreqX: 0.02 + Math.random() * 0.03,
+                        chaosFreqY: 0.02 + Math.random() * 0.03,
+                        chaosAmp: 4 + Math.random() * 7,
+                        x: Math.cos(baseAngle) * 28,
+                        y: Math.sin(baseAngle) * 28,
+                        vx: 0,
+                        vy: 0,
+                        radius: 2 + Math.random() * 2.6,
+                        color: greyShades[i % greyShades.length]
+                    });
+                }
+            }
+
+            // Обновление и отрисовка кастомного курсора
+            function updateAndDrawCursor() {
+                cursorCtx.clearRect(0, 0, state.width, state.height);
+
+                if (!isFinePointer || !pointer.active) return;
+
+                const cx = pointer.targetX;
+                const cy = pointer.targetY;
+
+                // Плавное сжатие основного кольца курсора при зажатии кнопки мыши
+                const targetRing = pointer.pressed ? 8 : 20;
+                cursorSystem.currentRingRadius += (targetRing - cursorSystem.currentRingRadius) * 0.22;
+
+                // Отрисовка полупрозрачного центрального кольца курсора
+                cursorCtx.beginPath();
+                cursorCtx.arc(cx, cy, cursorSystem.currentRingRadius, 0, Math.PI * 2);
+                cursorCtx.strokeStyle = pointer.pressed
+                    ? 'rgba(229, 231, 235, 0.65)'
+                    : 'rgba(156, 163, 175, 0.35)';
+                cursorCtx.lineWidth = pointer.pressed ? 1.5 : 1;
+                cursorCtx.stroke();
+
+                // Отрисовка центральной точки курсора
+                cursorCtx.beginPath();
+                cursorCtx.arc(cx, cy, pointer.pressed ? 3.5 : 2.5, 0, Math.PI * 2);
+                cursorCtx.fillStyle = 'rgba(243, 244, 246, 0.92)';
+                cursorCtx.fill();
+
+                // Обновление физики каждого серого кружка
+                for (let i = 0; i < cursorSystem.particles.length; i++) {
+                    const p = cursorSystem.particles[i];
+
+                    p.angle += p.angularSpeed;
+                    p.chaosPhaseX += p.chaosFreqX;
+                    p.chaosPhaseY += p.chaosFreqY;
+
+                    let targetOffsetX = 0;
+                    let targetOffsetY = 0;
+
+                    if (pointer.pressed) {
+                        // При нажатии все шарики сближаются в центр
+                        const microJitter = 1.5;
+                        targetOffsetX = Math.cos(p.angle * 3) * microJitter;
+                        targetOffsetY = Math.sin(p.angle * 3) * microJitter;
+                    } else {
+                        // В обычном состоянии хаотично движутся вокруг окружности
+                        const chaosX = Math.cos(p.chaosPhaseX) * p.chaosAmp;
+                        const chaosY = Math.sin(p.chaosPhaseY) * p.chaosAmp;
+                        targetOffsetX = Math.cos(p.angle) * p.baseOrbit + chaosX;
+                        targetOffsetY = Math.sin(p.angle) * p.baseOrbit + chaosY;
+                    }
+
+                    // Пружинящая физика для плавного стягивания и возврата
+                    const spring = pointer.pressed ? 0.22 : 0.1;
+                    const damping = pointer.pressed ? 0.65 : 0.76;
+
+                    const ax = (targetOffsetX - p.x) * spring;
+                    const ay = (targetOffsetY - p.y) * spring;
+
+                    p.vx = (p.vx + ax) * damping;
+                    p.vy = (p.vy + ay) * damping;
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+
+                    // Рисуем серый кружок
+                    cursorCtx.beginPath();
+                    cursorCtx.arc(cx + p.x, cy + p.y, p.radius, 0, Math.PI * 2);
+                    cursorCtx.fillStyle = p.color;
+                    cursorCtx.fill();
+                }
+            }
+
+            // Массив светящихся окружностей на фоне
+            let orbs = [];
+
+            // Класс светящейся сферы
+            class LightOrb {
+                constructor(index) {
+                    this.index = index;
+                    this.reset(true);
+                }
+
+                reset(randomPos = false) {
+                    const minDim = Math.min(state.width, state.height);
+                    this.baseRadius = minDim * (0.18 + Math.random() * 0.22);
+                    this.radius = this.baseRadius;
+
+                    if (randomPos) {
+                        this.x = Math.random() * state.width;
+                        this.y = Math.random() * state.height;
+                    }
+
+                    const angle = Math.random() * Math.PI * 2;
+                    const velocity = 0.4 + Math.random() * 1.1;
+                    this.vx = Math.cos(angle) * velocity;
+                    this.vy = Math.sin(angle) * velocity;
+
+                    // Параметры хаотичного органического блуждания
+                    this.phaseX = Math.random() * Math.PI * 2;
+                    this.phaseY = Math.random() * Math.PI * 2;
+                    this.freqX = 0.003 + Math.random() * 0.006;
+                    this.freqY = 0.003 + Math.random() * 0.006;
+                    this.ampX = 0.4 + Math.random() * 0.9;
+                    this.ampY = 0.4 + Math.random() * 0.9;
+
+                    // Пульсация размера
+                    this.pulsePhase = Math.random() * Math.PI * 2;
+                    this.pulseSpeed = 0.01 + Math.random() * 0.015;
+
+                    this.assignColor();
+                }
+
+                assignColor() {
+                    const paletteColors = PALETTES[state.palette].colors;
+                    this.color = paletteColors[this.index % paletteColors.length];
+                }
+
+                impulse() {
+                    const angle = Math.random() * Math.PI * 2;
+                    const force = 4 + Math.random() * 6;
+                    this.vx += Math.cos(angle) * force;
+                    this.vy += Math.sin(angle) * force;
+                }
+
+                update() {
+                    const spd = state.speed;
+
+                    this.phaseX += this.freqX * spd;
+                    this.phaseY += this.freqY * spd;
+                    this.pulsePhase += this.pulseSpeed * spd;
+
+                    const wanderX = Math.sin(this.phaseX) * this.ampX * 0.04 * spd;
+                    const wanderY = Math.cos(this.phaseY) * this.ampY * 0.04 * spd;
+
+                    this.vx += wanderX;
+                    this.vy += wanderY;
+
+                    // Взаимодействие с курсором
+                    if (pointer.active) {
+                        const dx = pointer.x - this.x;
+                        const dy = pointer.y - this.y;
+                        const dist = Math.hypot(dx, dy);
+                        const maxDist = Math.max(state.width, state.height) * 0.45;
+
+                        if (dist > 1 && dist < maxDist) {
+                            const strength = (1 - dist / maxDist) * 0.14 * spd;
+                            const dir = state.repelMode ? -1 : 1;
+                            this.vx += (dx / dist) * strength * dir;
+                            this.vy += (dy / dist) * strength * dir;
+                        }
+                    }
+
+                    // Плавное затухание скорости
+                    this.vx *= 0.985;
+                    this.vy *= 0.985;
+
+                    const currentSpeed = Math.hypot(this.vx, this.vy);
+                    const minSpeed = 0.35 * spd;
+                    const maxSpeed = 4.5 * spd;
+
+                    if (currentSpeed < minSpeed && currentSpeed > 0.001) {
+                        this.vx = (this.vx / currentSpeed) * minSpeed;
+                        this.vy = (this.vy / currentSpeed) * minSpeed;
+                    } else if (currentSpeed > maxSpeed) {
+                        this.vx = (this.vx / currentSpeed) * maxSpeed;
+                        this.vy = (this.vy / currentSpeed) * maxSpeed;
+                    }
+
+                    this.x += this.vx;
+                    this.y += this.vy;
+
+                    // Мягкий отскок от границ экрана с запасом
+                    const margin = this.radius * 0.35;
+                    if (this.x < -margin) {
+                        this.x = -margin;
+                        this.vx = Math.abs(this.vx);
+                    } else if (this.x > state.width + margin) {
+                        this.x = state.width + margin;
+                        this.vx = -Math.abs(this.vx);
+                    }
+
+                    if (this.y < -margin) {
+                        this.y = -margin;
+                        this.vy = Math.abs(this.vy);
+                    } else if (this.y > state.height + margin) {
+                        this.y = state.height + margin;
+                        this.vy = -Math.abs(this.vy);
+                    }
+
+                    this.radius = this.baseRadius * (1 + Math.sin(this.pulsePhase) * 0.14);
+                }
+
+                draw(context) {
+                    const gradient = context.createRadialGradient(
+                        this.x, this.y, this.radius * 0.05,
+                        this.x, this.y, this.radius
+                    );
+                    gradient.addColorStop(0, this.hexToRgba(this.color, 0.85));
+                    gradient.addColorStop(0.55, this.hexToRgba(this.color, 0.42));
+                    gradient.addColorStop(1, this.hexToRgba(this.color, 0));
+
+                    context.fillStyle = gradient;
+                    context.beginPath();
+                    context.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    context.fill();
+                }
+
+                hexToRgba(hex, alpha) {
+                    const cleanHex = hex.replace('#', '');
+                    const bigint = parseInt(cleanHex, 16);
+                    const r = (bigint >> 16) & 255;
+                    const g = (bigint >> 8) & 255;
+                    const b = bigint & 255;
+                    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+                }
+            }
+
+            // Инициализация количества сфер
+            function syncOrbsCount() {
+                while (orbs.length < state.count) {
+                    orbs.push(new LightOrb(orbs.length));
+                }
+                if (orbs.length > state.count) {
+                    orbs.length = state.count;
+                }
+                orbs.forEach((orb, idx) => {
+                    orb.index = idx;
+                    orb.assignColor();
+                });
+            }
+
+            // Адаптация размеров обоих холстов
+            function resizeCanvas() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                state.width = window.innerWidth;
+                state.height = window.innerHeight;
+
+                canvas.width = state.width * dpr;
+                canvas.height = state.height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                cursorCanvas.width = state.width * dpr;
+                cursorCanvas.height = state.height * dpr;
+                cursorCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            // Главный цикл рендеринга
+            function animate() {
+                pointer.x += (pointer.targetX - pointer.x) * 0.08;
+                pointer.y += (pointer.targetY - pointer.y) * 0.08;
+
+                // 1. Заливка фонового цвета палитры
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.filter = 'none';
+                ctx.fillStyle = PALETTES[state.palette].bg;
+                ctx.fillRect(0, 0, state.width, state.height);
+
+                // 2. Включение размытия и аддитивного смешения
+                ctx.filter = `blur(${state.blur}px)`;
+                ctx.globalCompositeOperation = 'screen';
+
+                for (let i = 0; i < orbs.length; i++) {
+                    orbs[i].update();
+                    orbs[i].draw(ctx);
+                }
+
+                // 3. Мягкое свечение вокруг курсора на фоне
+                if (pointer.active) {
+                    const cursorColor = PALETTES[state.palette].colors[0];
+                    const cursorRadius = Math.min(state.width, state.height) * 0.16;
+                    const grad = ctx.createRadialGradient(
+                        pointer.x, pointer.y, 0,
+                        pointer.x, pointer.y, cursorRadius
+                    );
+                    grad.addColorStop(0, cursorColor + '55');
+                    grad.addColorStop(1, cursorColor + '00');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(pointer.x, pointer.y, cursorRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 4. Отрисовка верхнего слоя с кастомным курсором
+                updateAndDrawCursor();
+
+                requestAnimationFrame(animate);
+            }
+
+            // Вспомогательная функция для показа всплывающих уведомлений
+            let toastTimeout;
+            function showToast(text) {
+                const toast = document.getElementById('toastNotification');
+                const toastMsg = document.getElementById('toastMessage');
+                if (!toast || !toastMsg) return;
+
+                toastMsg.textContent = text;
+                toast.classList.remove('opacity-0', '-translate-y-2');
+                toast.classList.add('opacity-100', 'translate-y-0');
+
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                    toast.classList.add('opacity-0', '-translate-y-2');
+                }, 2200);
+            }
+
+            // Привязка событий мыши и тачскрина
+            window.addEventListener('resize', resizeCanvas);
+
+            window.addEventListener('mousemove', (e) => {
+                pointer.targetX = e.clientX;
+                pointer.targetY = e.clientY;
+                pointer.active = true;
+            });
+
+            window.addEventListener('mousedown', (e) => {
+                if (e.button === 0) {
+                    pointer.pressed = true;
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                pointer.pressed = false;
+            });
+
+            window.addEventListener('mouseleave', () => {
+                pointer.active = false;
+                pointer.pressed = false;
+            });
+
+            window.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    pointer.targetX = e.touches[0].clientX;
+                    pointer.targetY = e.touches[0].clientY;
+                    pointer.active = true;
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) {
+                    pointer.targetX = e.touches[0].clientX;
+                    pointer.targetY = e.touches[0].clientY;
+                    pointer.active = true;
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchend', () => {
+                pointer.active = false;
+            });
+
+            // Элементы управления интерфейсом
+            const controlPanel = document.getElementById('controlPanel');
+            const toggleStudioBtn = document.getElementById('toggleStudioBtn');
+            const closePanelBtn = document.getElementById('closePanelBtn');
+            const heroCustomizeBtn = document.getElementById('heroCustomizeBtn');
+            const heroExploreBtn = document.getElementById('heroExploreBtn');
+            const shuffleBtn = document.getElementById('shuffleBtn');
+            const shuffleQuickBtn = document.getElementById('shuffleQuickBtn');
+            const interactionModeBtn = document.getElementById('interactionModeBtn');
+
+            const speedSlider = document.getElementById('speedSlider');
+            const speedVal = document.getElementById('speedVal');
+            const blurSlider = document.getElementById('blurSlider');
+            const blurVal = document.getElementById('blurVal');
+            const countSlider = document.getElementById('countSlider');
+            const countVal = document.getElementById('countVal');
+            const paletteButtons = document.querySelectorAll('.palette-btn');
+
+            function toggleControlPanel(forceOpen = null) {
+                if (forceOpen === true) {
+                    controlPanel.classList.remove('collapsed');
+                } else if (forceOpen === false) {
+                    controlPanel.classList.add('collapsed');
+                } else {
+                    controlPanel.classList.toggle('collapsed');
+                }
+            }
+
+            toggleStudioBtn.addEventListener('click', () => toggleControlPanel());
+            closePanelBtn.addEventListener('click', () => toggleControlPanel(false));
+            heroCustomizeBtn.addEventListener('click', () => {
+                toggleControlPanel(true);
+                showToast('Выберите цветовую тему в Студии света');
+            });
+
+            function triggerImpulse() {
+                orbs.forEach(orb => orb.impulse());
+                showToast('Импульс ускорения применён к сферам');
+            }
+
+            heroExploreBtn.addEventListener('click', triggerImpulse);
+            shuffleBtn.addEventListener('click', triggerImpulse);
+            shuffleQuickBtn.addEventListener('click', triggerImpulse);
+
+            // Переключение цветовых палитр
+            paletteButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const selected = btn.getAttribute('data-palette');
+                    if (!PALETTES[selected]) return;
+
+                    state.palette = selected;
+                    document.body.style.backgroundColor = PALETTES[selected].bg;
+
+                    paletteButtons.forEach(b => {
+                        b.classList.remove('active', 'border-white/30', 'bg-white/15', 'text-white');
+                        b.classList.add('border-white/10', 'bg-white/5', 'text-white/70');
+                    });
+                    btn.classList.add('active', 'border-white/30', 'bg-white/15', 'text-white');
+                    btn.classList.remove('border-white/10', 'bg-white/5', 'text-white/70');
+
+                    orbs.forEach(orb => orb.assignColor());
+                    showToast(`Палитра: ${PALETTES[selected].name}`);
+                });
+            });
+
+            // Ползунок скорости
+            speedSlider.addEventListener('input', (e) => {
+                state.speed = parseFloat(e.target.value);
+                speedVal.textContent = `${state.speed.toFixed(1)}x`;
+            });
+
+            // Ползунок размытия
+            blurSlider.addEventListener('input', (e) => {
+                state.blur = parseInt(e.target.value, 10);
+                blurVal.textContent = `${state.blur}px`;
+            });
+
+            // Ползунок количества сфер
+            countSlider.addEventListener('input', (e) => {
+                state.count = parseInt(e.target.value, 10);
+                countVal.textContent = state.count;
+                syncOrbsCount();
+            });
+
+            // Переключение режима взаимодействия курсора с фоном
+            interactionModeBtn.addEventListener('click', () => {
+                state.repelMode = !state.repelMode;
+                interactionModeBtn.textContent = state.repelMode
+                    ? 'Курсор: Отталкивание'
+                    : 'Курсор: Притяжение';
+                showToast(state.repelMode ? 'Сферы отталкиваются от курсора' : 'Сферы притягиваются к курсору');
+            });
+
+            // Запуск при загрузке страницы
+            window.addEventListener('load', () => {
+                resizeCanvas();
+                initCursorParticles();
+                syncOrbsCount();
+                animate();
+            });
+        })();
+    </script>
+</body>
+</html>
